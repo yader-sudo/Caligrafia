@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aula Fácil de Caligrafía - Edición Móvil Fluida</title>
+    <style>
+        :root {
+            --primario: #2c6e9e;
+            --primario-claro: #4ba3e3;
+            --secundario: #ff823a;
+            --exito: #2ecc71;
+            --error: #e74c3c;
+            --fondo: #f4f7f6;
+            --blanco: #ffffff;
+            --texto-oscuro: #1e293b;
+            --tarjeta-info: #eff6ff;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body { 
+            background-color: var(--fondo); 
+            color: var(--texto-oscuro); 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            overflow-x: hidden;
+        }
+
+        /* --- PANTALLAS --- */
+        .pantalla { display: none; width: 100%; min-height: 100vh; flex-direction: column; align-items: center; padding: 15px; }
+        .pantalla.activa { display: flex; }
+
+        header { width: 100%; max-width: 1100px; text-align: center; margin-bottom: 15px; }
+        header h1 { font-size: 2rem; color: var(--primario); text-shadow: 1px 1px white; margin-bottom: 5px; }
+        header p { color: #555; font-size: 1rem; }
+
+        /* --- MENÚ DE INICIO ADAPTADO A 5 ELEMENTOS --- */
+        .grid-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; width: 100%; max-width: 1100px; margin-top: 15px; }
+        .card-menu { background: var(--blanco); border-radius: 20px; padding: 25px; text-align: center; cursor: pointer; box-shadow: 0 6px 15px rgba(0,0,0,0.05); border: 3px solid transparent; transition: all 0.2s ease; }
+        .card-menu:hover { border-color: var(--primario-claro); }
+        .card-menu * { pointer-events: none; }
+        .card-menu i { font-size: 3rem; margin-bottom: 12px; display: block; }
+        .card-menu h2 { color: var(--primario); margin-bottom: 8px; font-size: 1.35rem; }
+        .card-menu p { color: #666; font-size: 0.95rem; line-height: 1.4; }
+
+        /* --- WORKSPACE --- */
+        .workspace { 
+            display: grid; 
+            grid-template-columns: 340px 1fr; 
+            gap: 20px; 
+            width: 100%; 
+            max-width: 1300px; 
+            margin-top: 5px;
+        }
+        
+        .panel-lateral { 
+            background: var(--blanco); 
+            border-radius: 20px; 
+            padding: 20px; 
+            box-shadow: 0 6px 15px rgba(0,0,0,0.03); 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+            max-height: 75vh; 
+            overflow-y: auto; 
+        }
+        .info-box { background: var(--tarjeta-info); border-left: 5px solid var(--primario-claro); padding: 15px; border-radius: 0 12px 12px 0; font-size: 0.95rem; line-height: 1.5; }
+        .info-box h4 { color: var(--primario); margin-bottom: 6px; font-size: 1.05rem; }
+        
+        .lista-palabras-bloque { display: flex; flex-direction: column; gap: 8px; }
+        .btn-palabra-item { padding: 12px 15px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 10px; text-align: left; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+        .btn-palabra-item.activo { background: var(--secundario); color: white; border-color: var(--secundario); }
+
+        /* PANEL DE LA PIZARRA */
+        .panel-pizarra { display: flex; flex-direction: column; gap: 15px; width: 100%; min-width: 0; }
+        
+        .pizarra-wrapper { 
+            position: relative; 
+            width: 100%; 
+            height: 240px; 
+            background: white; 
+            border: 4px solid #cbd5e1; 
+            border-radius: 20px; 
+            overflow: hidden; 
+        }
+        
+        .pizarra-wrapper.lapiz-activo {
+            border-color: var(--primario-claro);
+            box-shadow: 0 0 12px rgba(75, 163, 227, 0.25);
+        }
+
+        canvas { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100% !important; 
+            height: 100% !important; 
+        }
+
+        /* --- BOTONES --- */
+        .barra-opciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; background: var(--blanco); padding: 12px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); width: 100%; }
+        .btn { padding: 12px 20px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; user-select: none; }
+        .btn-primario { background: var(--primario); color: white; }
+        .btn-secundario { background: var(--secundario); color: white; }
+        .btn-pauta { background: #f1f5f9; color: #475569; border: 2px solid #e2e8f0; }
+        .btn-pauta.activo { background: var(--primario); color: white; border-color: var(--primario); }
+        
+        .btn-control-lapiz {
+            padding: 12px 20px;
+            background: #475569;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: all 0.2s ease;
+        }
+        .btn-control-lapiz.activo {
+            background: #0ea5e9;
+        }
+
+        /* --- MEDIA QUERY MÓVIL --- */
+        @media (max-width: 900px) {
+            header h1 { font-size: 1.5rem; }
+            
+            .workspace { 
+                grid-template-columns: 1fr; 
+                gap: 12px;
+            }
+            
+            .panel-lateral { 
+                max-height: 190px; 
+                padding: 12px;
+                gap: 8px;
+            }
+            
+            .lista-palabras-bloque { 
+                flex-direction: row; 
+                overflow-x: auto; 
+                padding-bottom: 6px;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .btn-palabra-item { 
+                flex: 0 0 auto;
+                padding: 8px 14px; 
+                font-size: 0.9rem;
+            }
+
+            .pizarra-wrapper { 
+                height: 180px; 
+                border-radius: 15px;
+            }
+            
+            .btn, .btn-control-lapiz {
+                padding: 12px 10px;
+                font-size: 0.9rem;
+                flex: 1;
+                justify-content: center;
+            }
+        }
+
+        #capaFeedback { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; display: none; text-align: center; width: 90%; max-width: 400px; }
+        .mensaje { padding: 2rem; border-radius: 25px; font-size: 1.5rem; font-weight: bold; background: white; box-shadow: 0 15px 40px rgba(0,0,0,0.25); border: 6px solid transparent; }
+    </style>
+</head>
+<body>
+
+    <section id="vistaInicio" class="pantalla activa">
+        <header>
+            <h1>✏️ Aula Fácil de Caligrafía</h1>
+            <p>Contenido nítido y adaptado para 3° y 4° de Primaria</p>
+        </header>
+        
+        <div class="grid-menu">
+            <div class="card-menu" onclick="abrirActividad('ortografia')">
+                <i>🔍</i>
+                <h2>Retos de Ortografía</h2>
+                <p>Uso avanzado de tildes, diéresis, reglas de la B/V, C/S/Z, H y homófonas.</p>
+            </div>
+            <div class="card-menu" onclick="abrirActividad('gramatica')">
+                <i>✒️</i>
+                <h2>Morfología y Gramática</h2>
+                <p>Práctica de adjetivos, verbos en infinitivo, pronombres y oraciones básicas.</p>
+            </div>
+            <div class="card-menu" onclick="abrirActividad('ciencias')">
+                <i>🌍</i>
+                <h2>Vocabulario Científico</h2>
+                <p>Trazado de términos de Ciencias Naturales y el Universo con datos informativos.</p>
+            </div>
+            <div class="card-menu" onclick="abrirActividad('expresion')">
+                <i>📝</i>
+                <h2>Expresión Escrita</h2>
+                <p>Estructuración de oraciones complejas, adjetivos descriptivos y uso de conectores.</p>
+            </div>
+            <div class="card-menu" onclick="abrirActividad('comprension')">
+                <i>📖</i>
+                <h2>Lectura y Comprensión</h2>
+                <p>Mapeo de palabras clave, sinónimos, antónimos y retención activa de textos cortos.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="vistaActividad" class="pantalla">
+        <header style="position:relative; width:100%; display: flex; justify-content: center; align-items: center; min-height: 45px;">
+            <button class="btn btn-primario" onclick="irAlInicio()" style="position:absolute; left:0; padding: 6px 12px; font-size: 0.85rem;">🏠 Salir</button>
+            <h1 id="tituloActividad" style="font-size: 1.25rem;">Práctica</h1>
+        </header>
+
+        <div class="workspace">
+            <div class="panel-lateral">
+                <div id="infoPedagogica" class="info-box"></div>
+                <div id="listaPalabrasVertical" class="lista-palabras-bloque"></div>
+            </div>
+
+            <div class="panel-pizarra">
+                <div class="barra-opciones">
+                    <button class="btn btn-pauta activo" onclick="cambiarPauta('montessori', this)">Línea Estrecha</button>
+                    <button class="btn btn-pauta" onclick="cambiarPauta('cuadricula', this)">Cuadrícula</button>
+                </div>
+
+                <div class="pizarra-wrapper" id="contenedorLienzoFijo">
+                    <canvas id="canvasFondo"></canvas>
+                    <canvas id="canvasGuia"></canvas>
+                    <canvas id="canvasTrazo"></canvas>
+                </div>
+
+                <div class="barra-opciones" style="display: flex; width: 100%;">
+                    <button id="btnInterruptorLapiz" class="btn-control-lapiz" onclick="alternarModoLapiz()">✏️ Activar Lápiz</button>
+                    <button class="btn btn-secundario" onclick="borrarLienzo()">🗑️ Limpiar</button>
+                    <button class="btn btn-primario" style="background: var(--exito);" onclick="comprobar()">🏁 Terminé</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="capaFeedback"><div id="msgFeedback" class="mensaje"></div></div>
+
+    <script>
+        const datosPedagogicos = {
+            ortografia: [
+                { palabra: "Cigüeña", info: "Regla de la Diéresis", detalle: "Lleva diéresis (¨) sobre la 'u' para indicar que este sonido debe pronunciarse en las sílabas güe y güi." },
+                { palabra: "Próximo", info: "Acentuación Esdrújula", detalle: "Es una palabra esdrújula porque su sílaba tónica es la antepenúltima. Recuerda que todas las esdrújulas siempre llevan tilde." },
+                { palabra: "Hervir", info: "Regla de la V", detalle: "Se escriben con 'V' todos los verbos terminados en 'ervir' o 'ivir', excepto las excepciones como servir, hervir y vivir." },
+                { palabra: "Exhibición", info: "Dificultad Media", detalle: "Contiene una 'h' intermedia muda después de la 'x', y termina con acento en la 'ó' por ser palabra aguda terminada en N." },
+                { palabra: "Tubo y Tuvo", info: "Palabras Homófonas", detalle: "'Tubo' con B es un objeto hueco cilíndrico. 'Tuvo' con V viene del verbo tener." },
+                { palabra: "Girasol", info: "Uso de la G", detalle: "El sonido fuerte de la 'G' suena exactamente igual a la 'J' cuando va antes de las vocales 'E' e 'I'." },
+                { palabra: "Zapatos", info: "Regla de la Z", detalle: "En nuestra pronunciación suena similar a la 'S', pero se escribe con 'Z' delante de las vocales 'A', 'O' y 'U'." },
+                { palabra: "Zoológico", info: "Doble Vocal y Esdrújula", detalle: "Se escribe con doble 'O' consecutiva y lleva tilde en la primera 'Ó' porque es una palabra esdrújula." },
+                { palabra: "Lluvia", info: "Doble L y la V", detalle: "Se escribe con 'LL' al inicio y lleva 'V' corta en su segunda sílaba." },
+                { palabra: "Hielo", info: "Uso de la H inicial", detalle: "Se escriben con 'H' al principio todas las palabras que comienzan con los diptongos 'ia', 'ie', 'ue' o 'ui'." }
+            ],
+            gramatica: [
+                { palabra: "Velozmente", info: "Adverbios de Modo", detalle: "Son palabras que nos dicen cómo se realiza una acción. Se forman añadiendo la terminación '-mente' a un adjetivo." },
+                { palabra: "Estudiábamos", info: "Tiempo Copretérito", detalle: "Verbo estudiar en tiempo pasado imperfecto. Los verbos de la primera conjugación (-ar) terminan en -aba." },
+                { palabra: "El agua clara fluye.", info: "Análisis de Oración", detalle: "Oración completa. 'El agua clara' es el sujeto, donde 'clara' actúa como adjetivo calificativo." },
+                { palabra: "Biodiversidad", info: "Sustantivo Compuesto", detalle: "El prefijo 'Bio-' significa vida. Se refiere a la inmensa variedad de seres vivos que habitan en nuestro planeta." },
+                { palabra: "Nosotros jugamos", info: "Pronombres Personales", detalle: "'Nosotros' es un pronombre de la primera persona del plural que reemplaza los nombres." },
+                { palabra: "Rápidas ardillas", info: "Concordancia", detalle: "El adjetivo 'rápidas' concuerda perfectamente en género (femenino) y número (plural) con el sustantivo." },
+                { palabra: "Bajo la gran mesa", info: "Preposiciones", detalle: "'Bajo' es una preposición que se utiliza para indicar la posición o lugar inferior de un objeto." },
+                { palabra: "Cantar y reír", info: "Verbos en Infinitivo", detalle: "Los infinitivos son las formas verbales que no están conjugadas y terminan siempre en las formas '-ar', '-er' o '-ir'." }
+            ],
+            ciencias: [
+                { palabra: "Atmósfera", info: "Geografía y Ciencias", detalle: "Es la capa de gases que rodea la Tierra. Nos protege de los rayos dañinos del Sol y contiene el oxígeno que respiramos." },
+                { palabra: "Fotosíntesis", info: "Botánica Elemental", detalle: "Proceso químico que realizan las plantas para fabricar su propio alimento utilizando luz solar, agua y CO2." },
+                { palabra: "Ecosistema", info: "Ciencias Naturales", detalle: "Es un conjunto formado por un espacio determinado, los seres vivos que habitan en él y las relaciones entre ambos." },
+                { palabra: "Evaporación", info: "El Ciclo del Agua", detalle: "Estado físico en el cual el agua líquida cambia para transformarse en vapor de agua debido al incremento del calor solar." },
+                { palabra: "Gravedad", info: "Física del Universo", detalle: "Es la fuerza invisible de atracción que jala a los objetos hacia el centro de la Tierra." },
+                { palabra: "Esqueleto", info: "El Cuerpo Humano", detalle: "Estructura interna compuesta por 206 huesos que sostiene nuestro cuerpo y protege los órganos internos." },
+                { palabra: "Planeta Marte", info: "El Sistema Solar", detalle: "Es el cuarto planeta en orden de distancia al Sol. Se le conoce popularmente como el planeta rojo." },
+                { palabra: "Condensación", info: "Estados de la Materia", detalle: "Proceso por el cual el vapor de agua gaseoso se enfría y vuelve a transformarse en líquido (nubes)." }
+            ],
+            expresion: [
+                { palabra: "Por lo tanto", info: "Conectores Lógicos", detalle: "Sirve para enlazar dos ideas donde la segunda parte es la consecuencia directa de lo que se dijo antes." },
+                { palabra: "Brillante amanecer", info: "Adjetivos Descriptivos", detalle: "El adjetivo aporta un detalle específico y visual del sustantivo, enriqueciendo los textos creativos." },
+                { palabra: "Además", info: "Conectores de Adición", detalle: "Se utiliza para sumar información nueva del mismo tipo a un enunciado o párrafo sin perder el orden." },
+                { palabra: "El gato duerme", info: "Estructura Básica", detalle: "Oración simple compuesta por un Sujeto directo (El gato) y un Predicado con verbo de acción estática (duerme)." }
+            ],
+            comprension: [
+                { palabra: "Idea Principal", info: "Análisis de Textos", detalle: "Es el mensaje o pensamiento más importante que el autor quiere transmitir. Sin ella, el párrafo no se entendería." },
+                { palabra: "Gélido", info: "Sinónimo de Frío", detalle: "Aprender sinónimos ayuda a expandir el vocabulario de los alumnos para evitar repetir siempre las mismas palabras al escribir." },
+                { palabra: "Abundante", info: "Antónimo de Escaso", detalle: "Los antónimos son palabras que expresan ideas completamente opuestas entre sí dentro de un contexto." },
+                { palabra: "Resumen", info: "Técnicas de Estudio", detalle: "Consiste en reducir de forma clara un texto largo extrayendo únicamente los puntos elementales con tus propias palabras." }
+            ]
+        };
+
+        let estado = { 
+            modo: 'ortografia', 
+            indexActual: 0, 
+            pauta: 'montessori', 
+            dibujando: false,
+            lapizHabilitado: false, 
+            puntosPalabra: [],  
+            puntosDibujados: [] 
+        };
+
+        const cFondo = document.getElementById('canvasFondo');
+        const cGuia = document.getElementById('canvasGuia');
+        const cTrazo = document.getElementById('canvasTrazo');
+        const ctxF = cFondo.getContext('2d');
+        const ctxG = cGuia.getContext('2d');
+        const ctxT = cTrazo.getContext('2d');
+
+        function abrirActividad(tipo) {
+            estado.modo = tipo;
+            estado.indexActual = 0;
+            desactivarModoLavenue(); 
+
+            document.getElementById('vistaInicio').classList.remove('activa');
+            document.getElementById('vistaActividad').classList.add('activa');
+            
+            const titulos = {
+                ortografia: "Ortografía", 
+                gramatica: "Gramática", 
+                ciencias: "Ciencias",
+                expresion: "Expresión Escrita",
+                comprension: "Comprensión"
+            };
+            document.getElementById('tituloActividad').innerText = titulos[tipo];
+            
+            poblarPanelLateral();
+            setTimeout(ajustarCanvas, 150);
+        }
+
+        function irAlInicio() {
+            document.getElementById('vistaActividad').classList.remove('activa');
+            document.getElementById('vistaInicio').classList.add('activa');
+        }
+
+        function poblarPanelLateral() {
+            const container = document.getElementById('listaPalabrasVertical');
+            container.innerHTML = '';
+            
+            datosPedagogicos[estado.modo].forEach((item, index) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-palabra-item ${index === estado.indexActual ? 'activo' : ''}`;
+                btn.innerText = item.palabra;
+                btn.onclick = () => {
+                    estado.indexActual = index;
+                    document.querySelectorAll('.btn-palabra-item').forEach(b => b.classList.remove('activo'));
+                    btn.classList.add('activo');
+                    actualizarContenidoLeccion();
+                    if(window.innerWidth <= 900) {
+                        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                    }
+                };
+                container.appendChild(btn);
+            });
+
+            actualizarContenidoLeccion();
+        }
+
+        function actualizarContenidoLeccion() {
+            const item = datosPedagogicos[estado.modo][estado.indexActual];
+            const infoBox = document.getElementById('infoPedagogica');
+            infoBox.innerHTML = `<h4>📌 ${item.info}</h4><p>${item.detalle}</p>`;
+            borrarLienzo();
+        }
+
+        function alternarModoLapiz() {
+            if (estado.lapizHabilitado) {
+                desactivarModoLavenue();
+            } else {
+                activarModoLavenue();
+            }
+        }
+
+        function activarModoLavenue() {
+            estado.lapizHabilitado = true;
+            const btn = document.getElementById('btnInterruptorLapiz');
+            const wrapper = document.getElementById('contenedorLienzoFijo');
+            if (btn) { btn.innerText = "👆 Desactivar Lápiz"; btn.classList.add('activo'); }
+            if (wrapper) { wrapper.classList.add('lapiz-activo'); wrapper.style.touchAction = "none"; }
+        }
+
+        function desactivarModoLavenue() {
+            estado.lapizHabilitado = false;
+            const btn = document.getElementById('btnInterruptorLapiz');
+            const wrapper = document.getElementById('contenedorLienzoFijo');
+            if (btn) { btn.innerText = "✏️ Activar Lápiz"; btn.classList.remove('activo'); }
+            if (wrapper) { wrapper.classList.remove('lapiz-activo'); wrapper.style.touchAction = "auto"; }
+        }
+
+        function ajustarCanvas() {
+            const wrapper = document.getElementById('contenedorLienzoFijo');
+            const rectWidth = wrapper.clientWidth;
+            const rectHeight = wrapper.clientHeight;
+
+            cFondo.width = cGuia.width = cTrazo.width = rectWidth;
+            cFondo.height = cGuia.height = cTrazo.height = rectHeight;
+
+            [cFondo, cGuia, cTrazo].forEach(c => {
+                c.style.width = rectWidth + 'px';
+                c.style.height = rectHeight + 'px';
+            });
+
+            dibujarEscena(rectWidth, rectHeight);
+        }
+
+        function dibujarEscena(w, h) {
+            ctxF.clearRect(0,0, w, h);
+            
+            const lTop = h * 0.35;
+            const lMid = h * 0.55;
+            const lBase = h * 0.75;
+
+            if (estado.pauta === 'montessori') {
+                ctxF.fillStyle = '#f8fafc'; ctxF.fillRect(0, lTop, w, lBase - lTop);
+                ctxF.fillStyle = '#f1f5f9'; ctxF.fillRect(0, lTop + (lBase-lTop)*0.25, w, (lBase-lTop)*0.5);
+            } else if (estado.pauta === 'cuadricula') {
+                ctxF.strokeStyle = '#e2e8f0'; ctxF.lineWidth = 1;
+                for(let x=0; x<w; x+=20){ ctxF.beginPath(); ctxF.moveTo(x,0); ctxF.lineTo(x,h); ctxF.stroke(); }
+                for(let y=0; y<h; y+=20){ ctxF.beginPath(); ctxF.moveTo(0,y); ctxF.lineTo(w,y); ctxF.stroke(); }
+            }
+
+            if(estado.pauta !== 'cuadricula') {
+                ctxF.lineWidth = 1.5; ctxF.strokeStyle = '#ffb6c1';
+                [lTop, lBase].forEach(y => { ctxF.beginPath(); ctxF.moveTo(0,y); ctxF.lineTo(w,y); ctxF.stroke(); });
+                ctxF.strokeStyle = '#cbd5e1'; ctxF.setLineDash([6, 6]);
+                ctxF.beginPath(); ctxF.moveTo(0, lMid); ctxF.lineTo(w, lMid); ctxF.stroke(); ctxF.setLineDash([]);
+            }
+
+            const textoActual = datosPedagogicos[estado.modo][estado.indexActual].palabra;
+            ctxG.clearRect(0,0, w, h);
+            
+            let size = h * 0.28; 
+            ctxG.font = `500 ${size}px "Lucida Handwriting", "Segoe Script", "Comic Sans MS", cursive`;
+            let anchoRealTexto = ctxG.measureText(textoActual).width;
+            
+            if(anchoRealTexto > w * 0.88) {
+                size = size * (w * 0.88 / anchoRealTexto);
+                ctxG.font = `500 ${size}px "Lucida Handwriting", "Segoe Script", "Comic Sans MS", cursive`;
+            }
+            
+            ctxG.textAlign = "center"; 
+            ctxG.textBaseline = "middle";
+            ctxG.strokeStyle = "#cbd5e1"; 
+            ctxG.setLineDash([5, 4]); 
+            ctxG.lineWidth = 4;
+            
+            const posX = w / 2;
+            const posY = h / 2 + (h * 0.02);
+            ctxG.strokeText(textoActual, posX, posY);
+            ctxG.setLineDash([]);
+
+            estado.puntosPalabra = [];
+            estado.puntosDibujados = [];
+
+            const mCanvas = document.createElement('canvas');
+            mCanvas.width = w; mCanvas.height = h;
+            const mCtx = mCanvas.getContext('2d');
+            mCtx.font = ctxG.font; mCtx.textAlign = "center"; mCtx.textBaseline = "middle";
+            mCtx.fillText(textoActual, posX, posY);
+
+            const imgData = mCtx.getImageData(0, 0, w, h).data;
+            
+            for (let y = 0; y < h; y += 5) {
+                for (let x = 0; x < w; x += 5) {
+                    const i = (y * w + x) * 4 + 3;
+                    if (imgData[i] > 20) {
+                        estado.puntosPalabra.push({ x: x, y: y, completado: false });
+                    }
+                }
+            }
+        }
+
+        function cambiarPauta(tipo, btn) {
+            estado.pauta = tipo;
+            document.querySelectorAll('.btn-pauta').forEach(b => b.classList.remove('activo'));
+            btn.classList.add('activo');
+            const wrapper = document.getElementById('contenedorLienzoFijo');
+            dibujarEscena(wrapper.clientWidth, wrapper.clientHeight);
+        }
+
+        cTrazo.addEventListener('pointerdown', (e) => { 
+            if (!estado.lapizHabilitado) return; 
+            e.preventDefault();
+            estado.dibujando = true; 
+            ctxT.beginPath(); 
+            const p = getPos(e); 
+            ctxT.moveTo(p.x, p.y); 
+            registrarPixelTrazo(p.x, p.y);
+        });
+        
+        cTrazo.addEventListener('pointermove', (e) => { 
+            if (!estado.dibujando || !estado.lapizHabilitado) return; 
+            e.preventDefault();
+            const p = getPos(e); 
+            ctxT.lineTo(p.x, p.y); 
+            ctxT.strokeStyle = '#1e293b'; 
+            ctxT.lineWidth = 5.5; 
+            ctxT.lineCap = "round"; 
+            ctxT.lineJoin = "round";
+            ctxT.stroke(); 
+            registrarPixelTrazo(p.x, p.y);
+        });
+        
+        cTrazo.addEventListener('pointerup', (e) => { if (estado.lapizHabilitado) e.preventDefault(); estado.dibujando = false; });
+        cTrazo.addEventListener('pointercancel', () => estado.dibujando = false);
+
+        function getPos(e) { 
+            const r = cTrazo.getBoundingClientRect(); 
+            return { x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) }; 
+        }
+
+        function registrarPixelTrazo(x, y) {
+            estado.puntosDibujados.push({ x: x, y: y });
+        }
+
+        function comprobar() {
+            if(estado.puntosDibujados.length === 0) return;
+
+            estado.puntosPalabra.forEach(p => p.completado = false);
+
+            let pixelesMalosFuera = 0;
+            const rangoToleranciaLetra = 15; 
+
+            estado.puntosDibujados.forEach(dib => {
+                let cercaDeAlgunaLetra = false;
+
+                estado.puntosPalabra.forEach(p => {
+                    const distancia = Math.getDistance(dib.x, dib.y, p.x, p.y);
+                    if (distancia <= rangoToleranciaLetra) {
+                        cercaDeAlgunaLetra = true;
+                        if (distancia <= 10) {
+                            p.completado = true; 
+                        }
+                    }
+                });
+
+                if (!cercaDeAlgunaLetra) {
+                    pixelesMalosFuera++;
+                }
+            });
+
+            const casillasLogradas = estado.puntosPalabra.filter(p => p.completado).length;
+            const totalCasillasLetra = estado.puntosPalabra.length;
+
+            const porcentajeCobertura = (casillasLogradas / totalCasillasLetra) * 100;
+            const tieneExcesoDeGarabatos = pixelesMalosFuera > 65; 
+
+            const capa = document.getElementById('capaFeedback');
+            const msg = document.getElementById('msgFeedback');
+            capa.style.display = 'block';
+
+            if (porcentajeCobertura >= 70 && !tieneExcesoDeGarabatos) {
+                msg.innerText = "¡Excelente! Lo has logrado 🚀🌟";
+                msg.style.borderColor = "var(--exito)";
+                msg.style.color = "var(--exito)";
+                setTimeout(() => { capa.style.display = 'none'; borrarLienzo(); }, 2000);
+            } else {
+                msg.innerText = "¡Continúa estudiando! 💪✏️";
+                msg.style.borderColor = "var(--error)";
+                msg.style.color = "var(--error)";
+                setTimeout(() => { capa.style.display = 'none'; }, 2000);
+            }
+        }
+
+        Math.getDistance = function(x1, y1, x2, y2) {
+            return Math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2);
+        };
+
+        function borrarLienzo() { 
+            ctxT.clearRect(0, 0, cTrazo.width, cTrazo.height); 
+            const wrapper = document.getElementById('contenedorLienzoFijo');
+            dibujarEscena(wrapper.clientWidth, wrapper.clientHeight); 
+        }
+        
+        let timeoutGiro;
+        window.addEventListener('resize', () => {
+            clearTimeout(timeoutGiro);
+            timeoutGiro = setTimeout(ajustarCanvas, 200);
+        });
+    </script>
+</body>
+</html>
